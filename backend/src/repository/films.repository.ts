@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ClientSession, FilterQuery, Model } from 'mongoose';
+import { FilterQuery, Model } from 'mongoose';
 import { FilmDto, SessionDto } from '../films/dto/films.dto';
 import { FilmRecord } from './film.schema';
 
@@ -44,43 +44,46 @@ export class FilmsRepository {
   }
 
   async reserve(reservations: Reservations): Promise<boolean> {
-    const writeReservations = async (transaction?: ClientSession) => {
+    const undo: (() => Promise<unknown>)[] = [];
+
+    try {
       for (const [filmId, sessions] of reservations) {
         const conditions: FilterQuery<FilmRecord>[] = [];
         const arrayFilters: Record<string, string>[] = [];
-        const updates: Record<string, { $each: string[] }> = {};
+        const add: Record<string, { $each: string[] }> = {};
+        const remove: Record<string, { $in: string[] }> = {};
 
         sessions.forEach(({ sessionId, places }, index) => {
           const alias = `session${index}`;
+          const takenPath = `schedule.$[${alias}].taken`;
           conditions.push({
             schedule: {
               $elemMatch: { id: sessionId, taken: { $nin: places } },
             },
           });
           arrayFilters.push({ [`${alias}.id`]: sessionId });
-          updates[`schedule.$[${alias}].taken`] = { $each: places };
+          add[takenPath] = { $each: places };
+          remove[takenPath] = { $in: places };
         });
 
         const result = await this.films.updateOne(
           { id: filmId, $and: conditions },
-          { $addToSet: updates },
-          { arrayFilters, session: transaction },
+          { $addToSet: add },
+          { arrayFilters },
         );
         if (result.modifiedCount !== 1) {
           throw new SeatUnavailableError();
         }
-      }
-    };
 
-    try {
-      // A single film is updated atomically even on a standalone server.
-      if (reservations.size === 1) {
-        await writeReservations();
-      } else {
-        await this.films.db.transaction(writeReservations);
+        undo.push(() =>
+          this.films
+            .updateOne({ id: filmId }, { $pull: remove }, { arrayFilters })
+            .exec(),
+        );
       }
       return true;
     } catch (error) {
+      await Promise.all(undo.map((release) => release()));
       if (error instanceof SeatUnavailableError) {
         return false;
       }

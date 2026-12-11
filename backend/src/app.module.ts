@@ -1,17 +1,25 @@
 import { Module } from '@nestjs/common';
-import {ConfigModule} from "@nestjs/config";
+import { ConfigModule } from '@nestjs/config';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'node:path';
 
-import {configProvider} from "./app.config.provider";
+import { validateConfig } from './app.config.provider';
+import { FilmsModule } from './films/films.module';
+import { OrderModule } from './order/order.module';
 
 @Module({
   imports: [
-	ConfigModule.forRoot({
-          isGlobal: true,
-          cache: true
-      }),
-      // @todo: Добавьте раздачу статических файлов из public
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: validateConfig,
+    }),
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'public', 'content'),
+      serveRoot: '/content',
+    }),
+    FilmsModule,
+    OrderModule,
   ],
-  controllers: [],
-  providers: [configProvider],
 })
 export class AppModule {}

@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'node:path';
 
-import { configProvider } from './app.config.provider';
+import { validateConfig } from './app.config.provider';
 import { FilmsModule } from './films/films.module';
 import { OrderModule } from './order/order.module';
 
@@ -12,7 +12,7 @@ import { OrderModule } from './order/order.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      load: [configProvider],
+      validate: validateConfig,
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public', 'content'),

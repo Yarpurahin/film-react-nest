@@ -1,6 +1,7 @@
 import { Inject, Module, OnApplicationShutdown } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Connection, createConnection } from 'mongoose';
-import { AppConfig, configProvider } from '../app.config.provider';
+import { AppConfig } from '../app.config.provider';
 import { FILM_MODEL, FilmsRepository } from './films.repository';
 import { filmSchema } from './film.schema';
 
@@ -10,9 +11,11 @@ const MONGO_CONNECTION = Symbol('MONGO_CONNECTION');
   providers: [
     {
       provide: MONGO_CONNECTION,
-      inject: [configProvider.KEY],
-      useFactory: (config: AppConfig) =>
-        createConnection(config.database.url).asPromise(),
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<AppConfig>) =>
+        createConnection(
+          config.getOrThrow('DATABASE_URL', { infer: true }),
+        ).asPromise(),
     },
     {
       provide: FILM_MODEL,

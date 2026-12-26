@@ -1,5 +1,7 @@
 # FILM!
 
+[Открыть афишу](http://yarfilm.nomorepartiessite.ru/) · [API фильмов](http://yarfilm.nomorepartiessite.ru/api/afisha/films)
+
 ## Запуск через Docker Compose
 
 Скопируйте в корне проекта `.env.example` в `.env` и задайте свои пароли для PostgreSQL и pgAdmin. Запустите Docker и выполните из корня проекта

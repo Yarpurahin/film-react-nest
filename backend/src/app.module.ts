@@ -5,9 +5,11 @@ import { join } from 'node:path';
 
 import { validateConfig } from './app.config.provider';
 import { FilmsModule } from './films/films.module';
+import { JsonLogger } from './logger/json.logger';
 import { OrderModule } from './order/order.module';
 
 @Module({
+  providers: [JsonLogger],
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,

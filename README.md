@@ -1,46 +1,67 @@
 # FILM!
 
-## Установка
+[Открыть афишу](http://yarfilm.nomorepartiessite.ru/) · [API фильмов](http://yarfilm.nomorepartiessite.ru/api/afisha/films)
 
-### MongoDB
+## Запуск через Docker Compose
 
-Установите MongoDB скачав дистрибутив с официального сайта или с помощью пакетного менеджера вашей ОС. Также можно воспользоваться Docker (см. ветку `feat/docker`.
+Скопируйте в корне проекта `.env.example` в `.env` и задайте свои пароли для PostgreSQL и pgAdmin. Запустите Docker и выполните из корня проекта
 
-Выполните скрипт `test/mongodb_initial_stub.js` в консоли `mongo`.
+```bash
+docker compose up -d --build
+```
+
+Откройте [афишу](http://localhost) или [pgAdmin](http://localhost:8080). Для входа в pgAdmin используйте `PGADMIN_DEFAULT_EMAIL` и `PGADMIN_DEFAULT_PASSWORD`. При подключении к PostgreSQL из pgAdmin укажите хост `database`, порт `5432`, базу `POSTGRES_DB` и значения `DATABASE_USERNAME` и `DATABASE_PASSWORD` из `.env`.
+
+При первом запуске на пустом томе PostgreSQL выполняет три SQL-скрипта из `backend/test`. Данные сохраняются после остановки проекта командой `docker compose down`. Контейнер `frontend` завершает работу после копирования сборки в общий том. Файлы сайта раздаёт Nginx.
+
+## Проверка бэкенда
+
+В каталоге `backend` выполните
+
+```bash
+npm ci
+npm run lint
+npm test
+```
+
+## Установка без Docker
+
+### PostgreSQL
+
+Создайте отдельного пользователя и пустую базу PostgreSQL. В примере пользователь `prac` владеет базой `prac`. Подключитесь к этой базе от имени её владельца и выполните по порядку файлы из `backend/test`:
+
+1. `prac.init.sql` создаёт расширение `uuid-ossp` и таблицы фильмов и сеансов.
+2. `prac.films.sql` загружает фильмы.
+3. `prac.shedules.sql` загружает расписание.
 
 ### Бэкенд
 
-Перейдите в папку с исходным кодом бэкенда
+В папке `backend` выполните `npm ci`. Скопируйте `.env.example` в `.env` и укажите параметры подключения:
 
-`cd backend`
+* `DATABASE_DRIVER=postgres`
+* `DATABASE_URL=postgres://localhost:5432/prac`
+* `DATABASE_USERNAME` и `DATABASE_PASSWORD` — имя и пароль пользователя БД.
+* `PORT=3000` — порт сервера.
 
-Установите зависимости (точно такие же, как в package-lock.json) помощью команд
+Запустите сервер командой `npm run start:dev`.
 
-`npm ci` или `yarn install --frozen-lockfile`
+### Фронтенд
 
-Создайте `.env` файл из примера `.env.example`, в нём укажите:
+В папке `frontend` выполните `npm install --no-save`. Для локального сервера задайте в `frontend/.env.local`:
 
-* `DATABASE_DRIVER` - тип драйвера СУБД - в нашем случае это `mongodb` 
-* `DATABASE_URL` - адрес СУБД MongoDB, например `mongodb://127.0.0.1:27017/practicum`.  
+```dotenv
+VITE_API_URL=http://localhost:3000/api/afisha
+VITE_CDN_URL=http://localhost:3000/content/afisha
+```
 
-MongoDB должна быть установлена и запущена.
-
-Запустите бэкенд:
-
-`npm start:debug`
-
-Для проверки запустите API-сценарии ниже.
-
-
-
-
+Запустите `npm run dev` и откройте адрес, который выведет Vite.
 
 ## Проверка API
 
 Запустите backend и тестовую базу, затем в отдельной папке выполните:
 
 ```bash
-git clone --branch sprint-15-mongo-v1 --depth 1 https://git.sourcecraft.dev/practicum/tests-back-to-the-film.git
+git clone --depth 1 https://git.sourcecraft.dev/practicum/tests-back-to-the-film.git
 cd tests-back-to-the-film
 BASE_URL=http://localhost:3000/api/afisha/ bash api/run.sh
 ```

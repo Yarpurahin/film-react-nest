@@ -1,6 +1,28 @@
 # FILM!
 
-## Установка
+## Запуск через Docker Compose
+
+Скопируйте в корне проекта `.env.example` в `.env` и задайте свои пароли для PostgreSQL и pgAdmin. Запустите Docker и выполните из корня проекта
+
+```bash
+docker compose up -d --build
+```
+
+Откройте [афишу](http://localhost) или [pgAdmin](http://localhost:8080). Для входа в pgAdmin используйте `PGADMIN_DEFAULT_EMAIL` и `PGADMIN_DEFAULT_PASSWORD`. При подключении к PostgreSQL из pgAdmin укажите хост `database`, порт `5432`, базу `POSTGRES_DB` и значения `DATABASE_USERNAME` и `DATABASE_PASSWORD` из `.env`.
+
+При первом запуске на пустом томе PostgreSQL выполняет три SQL-скрипта из `backend/test`. Данные сохраняются после остановки проекта командой `docker compose down`. Контейнер `frontend` завершает работу после копирования сборки в общий том. Файлы сайта раздаёт Nginx.
+
+## Проверка бэкенда
+
+В каталоге `backend` выполните
+
+```bash
+npm ci
+npm run lint
+npm test
+```
+
+## Установка без Docker
 
 ### PostgreSQL
 
